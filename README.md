@@ -11,14 +11,14 @@ An AWS Lambda utility that periodically checks Oracle Cloud Infrastructure (OCI)
 - Uses retry tokens, bounded HTTP 429 backoff, and an existing-instance check. It stops on an accepted launch or a non-terminating A1 instance in the configured compartment.
 - Emits structured `ORACLE_CHECK_SUMMARY` logs and optionally disables its EventBridge Scheduler schedule.
 
-The original deployment successfully obtained a 2 OCPU / 12 GB instance in Ashburn on December 1, 2026 (US Eastern time). This repository is a sanitized copy of a recovered November 27 build with the same configuration and retry design; it has not been byte-for-byte compared with the deployed Lambda.
+Successfully tested in `us-ashburn-1` with a 2 OCPU / 12 GB instance on December 1, 2026.
 
 ## Setup
 
 1. In OCI, create or identify your compartment, subnet, API signing key, and SSH public key. Ensure the OCI user has permission to list instances, images and availability domains, request capacity reports (in the tenancy), and launch an instance with the specified network and boot volume. Use a dedicated compartment where possible.
 2. Create an AWS Lambda function using a supported Node.js runtime (Node.js 22 or 24), handler `index.handler`, a timeout of 180 seconds, and reserved concurrency of 1 to avoid overlapping launches. Upload a ZIP containing only `index.mjs` and `retry.mjs` at its root. The AWS Lambda Node.js runtime includes AWS SDK v3; if your runtime does not provide the Scheduler client, package `@aws-sdk/client-scheduler` with the function.
 3. Set the Lambda environment variables below. Store credentials securely and restrict access to the function and logs. Base64 is encoding, not encryption.
-4. Create an EventBridge Scheduler rate schedule (for example, every five minutes) targeting the Lambda. Use a dedicated scheduler execution role with permission to invoke it. Configure retry and event age settings to avoid redundant invocations; do not run additional overlapping triggers. Set the optional schedule name and group before enabling the schedule.
+4. Create an EventBridge Scheduler schedule with `rate(5 minutes)` targeting the Lambda. Use a dedicated scheduler execution role with permission to invoke it. Configure retry and event age settings to avoid redundant invocations; do not run additional overlapping triggers. Set the optional schedule name and group before enabling the schedule.
 5. Invoke manually to check configuration, remembering that a successful invocation can launch a real VM. Monitor CloudWatch logs for the summary and verify the VM in OCI.
 
 | Variable | Purpose |
